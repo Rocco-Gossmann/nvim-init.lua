@@ -44,7 +44,6 @@ require "plugins.whichkey"
 require "plugins.ui"
 require "plugins.lsp"
 require "plugins.taskrunner"
-require "plugins.opencode"
 
 -- Misc
 require("mini.align").setup()

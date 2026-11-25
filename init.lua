@@ -9,6 +9,7 @@ require "rg.dap"
 
 require "rg.mappings"
 require "rg.tweaks"
+require "rg.opencode"
 
 require("rg.env").doFileIfExists("./.nvim/postinit.lua");
 require("rg.env").doFileIfExists("./.nvim/init.lua");
