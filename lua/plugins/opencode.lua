@@ -1,60 +1,125 @@
-local ocURL = "http://localhost:8099/"
 local paneId = nil
 
-local function ocPost(url, data)
+local function tmux(cmd, opts)
 
-	local cmd = {'curl', '--silent', '-X', 'POST', ocURL..url}
-
-	if data ~= nil then
-
-		local json_data = vim.json.encode(
-			data,
-			{ escape_slash = false }
-		)
-
-		table.insert(cmd, '-H')
-		table.insert(cmd, 'Content-Type: application/json')
-		table.insert(cmd, '--data-raw')
-		table.insert(cmd, json_data)
-
-	end
-
-	local result = vim.system(cmd):wait()
+	local result = vim.system(cmd, opts):wait()
 
 	if result.code ~= 0 then
-		error("HTTP request failed: " .. (result.stderr or "Unknown error"))
+		return nil, result.stderr or "Unknown error"
 	end
 
-	return vim.json.decode(result.stdout)
+	return result.stdout, nil
+
+end
+
+local function isOpencodePane(command, start_command)
+
+	local cmd = (command or ""):lower()
+	local start = (start_command or ""):lower()
+
+	if cmd:match("opencode") or start:match("opencode") then
+		return true
+	end
+
+	return false
+
+end
+
+local function findOpencodePane()
+
+	local out, err = tmux({
+		'tmux', 'list-panes', '-a', '-F',
+		'#{pane_id}\t#{session_name}\t#{pane_current_command}\t#{pane_start_command}'
+	})
+
+	if out == nil then
+		return nil
+	end
+
+	local current_session = nil
+	if vim.env.TMUX_PANE ~= nil then
+		local session_out = tmux({ 'tmux', 'display-message', '-p', '#{session_name}' })
+		if session_out ~= nil then
+			current_session = session_out:gsub("%s+", "")
+		end
+	end
+
+	local fallback = nil
+
+	for line in out:gmatch("[^\n]+") do
+		local id, session, command, start_command = line:match("([^\t]*)\t([^\t]*)\t([^\t]*)\t(.*)")
+		if id ~= nil and isOpencodePane(command, start_command) then
+			if vim.env.TMUX_PANE ~= nil and id == vim.env.TMUX_PANE then
+				-- skip current nvim pane
+			elseif current_session ~= nil and session == current_session then
+				return id
+			elseif fallback == nil then
+				fallback = id
+			end
+		end
+	end
+
+	return fallback
+
+end
+
+local function ensureOpencodePane()
+
+	if vim.env.TMUX_PANE == nil then
+		error("Not in a tmux session")
+	end
+
+	if paneId ~= nil then
+		local out = tmux({ 'tmux', 'display-message', '-p', '-t', paneId, '#{pane_id}' })
+		if out ~= nil and out:gsub("%s+", "") == paneId then
+			return paneId
+		end
+		paneId = nil
+	end
+
+	local found = findOpencodePane()
+	if found ~= nil then
+		paneId = found
+		return paneId
+	end
+
+	local out, err = tmux({
+		'tmux', 'split-window', '-h', '-l', '38%', '-P', '-F', '#{pane_id}',
+		'lsof -ti :8099 | xargs kill -9 ; opencode --port 8099 ; exit'
+	})
+
+	if out == nil then
+		error("Failed to create tmux split: " .. err)
+	end
+
+	paneId = out:gsub("%s+", "")
+	return paneId
 
 end
 
 local function focusTmuxPane()
 
-	if paneId ~= nil then
-
-		local cmd = {'tmux', 'select-pane', '-t', paneId}
-		local result = vim.system(cmd):wait()
-
-		if result.code ~= 0 then
-			paneId = nil
-		else
-			return
-		end
-
+	local id = ensureOpencodePane()
+	local _, err = tmux({ 'tmux', 'select-pane', '-t', id })
+	if err ~= nil then
+		paneId = nil
+		error("Failed to focus tmux pane: " .. err)
 	end
 
-	if paneId == nil then
+end
 
-		local cmd = {'tmux', 'split-window', '-h', '-l', '38%', '-P', '-F', '#{pane_id}', 'lsof -ti :8099 | xargs kill -9 ; opencode --port 8099 ; exit'}
-		local result = vim.system(cmd):wait()
+local function sendToOpencode(text)
 
-		if result.code == 0 then
-			paneId = result.stdout:gsub("%s+", "")
-		else
-			error("Failed to create tmux split: " .. (result.stderr or "Unknown error"))
-		end
+	local id = ensureOpencodePane()
 
+	local _, err = tmux({ 'tmux', 'load-buffer', '-' }, { stdin = text })
+	if err ~= nil then
+		error("Failed to load tmux buffer: " .. err)
+	end
+
+	local _, paste_err = tmux({ 'tmux', 'paste-buffer', '-d', '-p', '-t', id })
+	if paste_err ~= nil then
+		error("Failed to paste to OpenCode pane: " .. paste_err)
 	end
 
 end
@@ -76,14 +141,12 @@ vim.api.nvim_create_user_command("OCReference", function(args)
 		end
 	end
 
-	ocPost('tui/append-prompt', { text = "@" .. vim.fn.expand("%") .. lines })
-
+	sendToOpencode("@" .. vim.fn.expand("%") .. lines)
 	focusTmuxPane()
 
 end, { range = true })
 
 vim.api.nvim_create_user_command("OCCopy", function()
-
 
 	-- Save current register content
 	local old_reg = vim.fn.getreg('v')
@@ -101,8 +164,7 @@ vim.api.nvim_create_user_command("OCCopy", function()
 
 	local content = "\n" .. selected_text .. "\n";
 
-	ocPost('tui/append-prompt', { text = content })
-
+	sendToOpencode(content)
 	focusTmuxPane()
 
 end, { range = true })
