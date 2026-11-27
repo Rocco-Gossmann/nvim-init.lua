@@ -12,12 +12,23 @@ local function tmux(cmd, opts)
 
 end
 
+local function getStartCommand()
+
+	return vim.g.opencodestartcommand or "opencode"
+
+end
+
 local function isOpencodePane(command, start_command)
 
 	local cmd = (command or ""):lower()
 	local start = (start_command or ""):lower()
+	local configured = getStartCommand():lower()
 
 	if cmd:match("opencode") or start:match("opencode") then
+		return true
+	end
+
+	if configured ~= "" and (cmd:find(configured, 1, true) or start:find(configured, 1, true)) then
 		return true
 	end
 
@@ -85,7 +96,7 @@ local function ensureOpencodePane()
 
 	local out, err = tmux({
 		'tmux', 'split-window', '-h', '-l', '38%', '-P', '-F', '#{pane_id}',
-		'lsof -ti :8099 | xargs kill -9 ; opencode --port 8099 ; exit'
+		getStartCommand()
 	})
 
 	if out == nil then
@@ -128,17 +139,10 @@ vim.api.nvim_create_user_command("OCTmuxPane", focusTmuxPane, {})
 
 vim.api.nvim_create_user_command("OCReference", function(args)
 
-	local lines = "";
+	local lines = "#" .. args.line1
 
-	if args.range > 0 then
-
-		lines = "#" .. args.line1
-
-		if args.line2 > args.line1 then
-
-			lines = lines .. "-" .. args.line2
-
-		end
+	if args.range > 0 and args.line2 > args.line1 then
+		lines = lines .. "-" .. args.line2
 	end
 
 	sendToOpencode("@" .. vim.fn.expand("%") .. lines)
