@@ -8,7 +8,6 @@ local telescope_builtin = require('telescope.builtin');
 local focusTerminalBuffer = mappfunc.focusTerminalBuffer
 local tmuxSplit = mappfunc.tmuxSplit
 local tmuxWindow = mappfunc.tmuxWindow
-local openTerminalPopup = mappfunc.openTerminalPopup
 
 --[[============================================================================
 -- Common Keymaps:
@@ -22,8 +21,6 @@ whichkey.add({
 
 	-- BM: Bookmark
 	{ '<leader>b',   "<cmd>BM<cr>",                                              desc = "Bookmark",                                mode = "n" },
-	{ '<leader>tb',  '<cmd>BM<cr>',                                              desc = '[T]o [B]ookmarks',                        mode = 'n' },
-
 
 	-- BM: Obisidian
 	{ '<leader>o',   group = '[O]bisidan' },

@@ -159,13 +159,44 @@ get a variaty of options. "the .nvim/tasks.lua configures your macros"
 
 ### Makefile Actions
 
-| Key          | Group    | Description   | Mode |
-| ------------ | -------- | ------------- | ---- |
-| `<leader>m`  | `[M]ake` | -             | `n`  |
-| `<leader>mm` | `[M]ake` | `(default)`   | `n`  |
-| `<leader>mr` | `[M]ake` | `Run`         | `n`  |
-| `<leader>md` | `[M]ake` | `Dev/[D]ebug` | `n`  |
-| `<leader>mc` | `[M]ake` | `clean`       | `n`  |
+| Key          | Group    | Description | Mode |
+| ------------ | -------- | ----------- | ---- |
+| `<leader>m`  | `[M]ake` | -           | `n`  |
+| `<leader>mm` | `[M]ake` | `(default)` | `n`  |
+| `<leader>mr` | `[M]ake` | `[R]un`     | `n`  |
+| `<leader>md` | `[M]ake` | `[D]ev`     | `n`  |
+| `<leader>mc` | `[M]ake` | `[C]lean`   | `n`  |
+
+### Just Actions (Makerfile Replacement)
+
+| Key          | Group    | Description | Mode |
+| ------------ | -------- | ----------- | ---- |
+| `<leader>j`  | `[J]ust` | -           | `n`  |
+| `<leader>jm` | `[J]ust` | `(default)` | `n`  |
+| `<leader>jr` | `[J]ust` | `[R]un`     | `n`  |
+| `<leader>jd` | `[J]ust` | `[D]ev`     | `n`  |
+| `<leader>jc` | `[J]ust` | `[C]lean`   | `n`  |
+
+
+Run Just-Command in Tmux panel
+| Key          | Group    | Description | Mode |
+| ------------ | -------- | ----------- | ---- |
+| `<leader>jp`  | `[J]ust [P]anel` | -           | `n`  |
+| `<leader>jpm` | `[J]ust [P]anel` | `(default)` | `n`  |
+| `<leader>jpr` | `[J]ust [P]anel` | `[R]un`     | `n`  |
+| `<leader>jpd` | `[J]ust [P]anel` | `[D]ev`     | `n`  |
+| `<leader>jpc` | `[J]ust [P]anel` | `[C]lean`   | `n`  |
+
+
+Run Just-Command in Tmux Window
+| Key          | Group    | Description | Mode |
+| ------------ | -------- | ----------- | ---- |
+| `<leader>jw`  | `[J]ust [W]indow` | -           | `n`  |
+| `<leader>jwm` | `[J]ust [W]indow` | `(default)` | `n`  |
+| `<leader>jwr` | `[J]ust [W]indow` | `[R]un`     | `n`  |
+| `<leader>jwd` | `[J]ust [W]indow` | `[D]ev`     | `n`  |
+| `<leader>jwc` | `[J]ust [W]indow` | `[C]lean`   | `n`  |
+
 
 ### Vim window splits
 
