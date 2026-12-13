@@ -25,15 +25,13 @@ dap.adapters["local-lua"] = {
 --==============================================================================
 -- BM: C# / DotNet / .NET
 --==============================================================================
-if string.sub(vim.env.OSTYPE,1,string.len("darwin"))=="darwin" then
-
+if string.sub(vim.env.OSTYPE, 1, string.len("darwin")) == "darwin" then
 	-- install netcoredbg via csharp-dap install script
 	dap.adapters.coreclr = {
 		type = 'executable',
 		command = vim.fn.stdpath("config") .. "/lua/rg/dap/netcoredbg-macOS-arm64.nvim/netcoredbg/netcoredbg",
 		args = { '--interpreter=vscode' }
 	}
-
 else
 	-- install netcoredbg via Mason
 	dap.adapters.coreclr = {
@@ -50,32 +48,36 @@ dap.configurations.cs = {
 		name = "NVIM: attach to Process",
 		type = "coreclr",
 		request = "attach",
-        processId = function()
+		processId = function()
 
-            if vim.g.CsharpDebugTargetProcess == nil then
-                vim.g.CsharpDebugTargetProcess = ""
-            end
+			if vim.g.CsharpDebugTargetProcessIdFile ~= nil and vim.fn.findfile(vim.g.CsharpDebugTargetProcessIdFile) ~= '' then
+				local lines = vim.fn.readfile(vim.g.CsharpDebugTargetProcessIdFile, nil, 2);
 
-            local dapUtils = require('dap.utils');
+				if #lines == 1 then
+					return  lines[1];
+				end
+			end
 
-            local procs = dapUtils
-                .get_processes( { filter = vim.g.CsharpDebugTargetProcess });
+			if vim.g.CsharpDebugAttachProcessFilter == nil then
+				vim.g.CsharpDebugAttachProcessFilter = ""
+			end
 
-            if #procs == 1 then
-                return procs[1].pid
+			local dapUtils = require('dap.utils');
 
-            elseif #procs > 1 then
-                return dapUtils
-                    .pick_process( { filter = vim.g.CsharpDebugTargetProcess });
+			local procs = dapUtils
+				.get_processes({ filter = vim.g.CsharpDebugAttachProcessFilter });
 
-            else
-                vim.notify("no running processes found");
+			if #procs == 1 then
+				return procs[1].pid
+			elseif #procs > 1 then
+				return dapUtils
+					.pick_process({ filter = vim.g.CsharpDebugAttachProcessFilter });
+			else
+				vim.notify("no running processes found");
+			end
 
-            end
-
-            return -1;
-
-        end
+			return -1;
+		end
 
 	}
 
